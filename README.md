@@ -5,7 +5,7 @@
 ## Setup
 
 1. Put the script for your system somewhere, e.g. in `~/.fhir/tools/scripts` (Windows: `%USERPROFILE%\.fhir\tools\scripts`).
-2. Run `_fhirbuild.bat install` or `_fhirbuild.sh install` once, or start the script and choose "Install" in the menu. This associates the `.fhirbuild` and `.fhirbuildonce` extensions with the script, where it is, for the current user. It does not need administrator rights. After moving the script, run `install` again.
+2. Optional: run `_fhirbuild.bat install` or `_fhirbuild.sh install` once, or start the script and choose "Install" in the menu. This associates the `.fhirbuild` and `.fhirbuildonce` extensions with the script, where it is, for the current user. It does not need administrator rights. After moving the script, run `install` again.
 3. Run the script with `update` to download the publisher, if it is not there yet.
 
 To remove the associations, run the script with `uninstall`, or choose "Uninstall" in the menu. The script and the publisher are not touched.
@@ -37,10 +37,14 @@ The publisher is looked up in this order:
 2. `../publisher.jar`, the legacy shared location
 3. `$FHIR_PUBLISHER_HOME/publisher.jar`, or the default above
 
-`update` updates the publisher where it is found, in the same order, so the version that is checked is the one that is updated. If there is none, it installs the shared publisher. It then offers to update the script itself, where it is.
+`update` updates the publisher where it is found, in the same order, so the version that is checked is the one that is updated. If there is none, it installs the shared publisher. It then offers to update both scripts, `_fhirbuild.bat` and `_fhirbuild.sh`, in the folder where the running script is. All downloads go to a temporary file first, so a failed download leaves the existing files as they are. On Windows, the downloads use `curl.exe`, which is part of Windows 10 (1803) and later.
 
 ## Security note
 
-The scripts download executable code and may trigger antivirus or organizational security controls. If automatic download is blocked, download [`publisher.jar`](https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar) manually into one of the locations above.
+The scripts download executable code and may trigger antivirus or organizational security controls. On managed computers, some of this may be blocked:
+
+- `install` (registering file types, or on macOS creating an app that controls Terminal) is optional. Without it, run the script directly, from the folder of the implementation guide or with the path of a file in it, e.g. `_fhirbuild.bat C:\igs\my-ig\_ig.fhirbuild`.
+- If the publisher download is blocked, download [`publisher.jar`](https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar) manually into one of the locations above.
+- If the script update is blocked, answer N, and download [`_fhirbuild.bat`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild.bat) and [`_fhirbuild.sh`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild.sh) manually into the folder of the script.
 
 A publisher in `input-cache` comes first, so opening a `.fhirbuild` file in an implementation guide you downloaded can run a jar that came with it.

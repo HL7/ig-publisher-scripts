@@ -250,8 +250,14 @@ function update_publisher() {
   if [[ "$confirm" =~ ^[Yy]$ ]]; then
     echo "Downloading latest publisher.jar (~200 MB)..."
     mkdir -p "$(dirname "$update_location")"
-    curl -L "$dlurl" -o "$update_location"
-    echo "Publisher updated in ${update_location_name}"
+    # Into a temporary file first, so that a failed download keeps the existing publisher
+    if curl -fL --retry 2 "$dlurl" -o "${update_location}.new"; then
+      mv "${update_location}.new" "$update_location"
+      echo "Publisher updated in ${update_location_name}"
+    else
+      rm -f "${update_location}.new"
+      echo "Could not download the publisher; ${update_location} was not changed."
+    fi
   else
     echo "Skipped downloading publisher.jar"
   fi

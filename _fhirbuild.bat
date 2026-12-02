@@ -92,7 +92,7 @@ GOTO collectArgs
 
 echo ---------------------------------------------------------------
 ECHO Checking internet connection...
-powershell -Command "try { $r=[System.Net.WebRequest]::Create('https://tx.fhir.org/r4/metadata'); $r.Timeout=4000; $r.GetResponse().Close(); exit 0 } catch { exit 1 }"
+curl.exe -fs -o NUL --max-time 5 https://tx.fhir.org/r4/metadata
 IF %ERRORLEVEL% EQU 0 (SET "online_status=true") ELSE (SET "online_status=false")
 
 IF "%online_status%"=="true" (
@@ -276,36 +276,9 @@ GOTO done
 
 :download
 ECHO Downloading most recent publisher to %jarlocationname% - it's ~200 MB, so this may take a bit
-
-FOR /f "tokens=4-5 delims=. " %%i IN ('ver') DO SET VERSION=%%i.%%j
-IF "%version%" == "10.0" GOTO win10
-IF "%version%" == "6.3" GOTO win8.1
-IF "%version%" == "6.2" GOTO win8
-IF "%version%" == "6.1" GOTO win7
-IF "%version%" == "6.0" GOTO vista
-
-ECHO Unrecognized version: %version%
-GOTO done
-
-:win10
-CALL POWERSHELL -command if ('System.Net.WebClient' -as [type]) {(new-object System.Net.WebClient).DownloadFile(\"%dlurl%\",\"%jarlocation%\") } else { Invoke-WebRequest -Uri "%dlurl%" -Outfile "%jarlocation%" }
-
-GOTO done
-
-:win7
-rem this may be triggering the antivirus - bitsadmin.exe is a known threat
-rem CALL bitsadmin /transfer GetPublisher /download /priority normal "%dlurl%" "%jarlocation%"
-
-rem this didn't work in win 10
-rem CALL Start-BitsTransfer /priority normal "%dlurl%" "%jarlocation%"
-
-rem this should work - untested
-call (New-Object Net.WebClient).DownloadFile('%dlurl%', '%jarlocation%')
-GOTO done
-
-:win8.1
-:win8
-:vista
+:: Into a temporary file first, so that a failed download keeps the existing publisher
+CALL :download_file "%dlurl%" "%jarlocation%.new"
+IF NOT ERRORLEVEL 1 MOVE /Y "%jarlocation%.new" "%jarlocation%" > NUL
 GOTO done
 
 
@@ -336,21 +309,15 @@ SETLOCAL DisableDelayedExpansion
 PUSHD "%script_dir%"
 
 ECHO Updating _fhirbuild.sh
-call POWERSHELL -command if ('System.Net.WebClient' -as [type]) {(new-object System.Net.WebClient).DownloadFile(\"%fhirbuild_sh_url%\",\"_fhirbuild.new.sh\") } else { Invoke-WebRequest -Uri "%fhirbuild_sh_url%" -Outfile "_fhirbuild.new.sh" }
-if %ERRORLEVEL% == 0 (
-    move /y "_fhirbuild.new.sh" "_fhirbuild.sh" > NUL
-) else (
-    echo "Errors encountered during download: %errorlevel%"
-    del "_fhirbuild.new.sh" > NUL 2>&1
-)
+CALL :download_file "%fhirbuild_sh_url%" "_fhirbuild.new.sh"
+IF NOT ERRORLEVEL 1 MOVE /Y "_fhirbuild.new.sh" "_fhirbuild.sh" > NUL
 
 REM This script last: it is replaced while it runs
 ECHO Updating _fhirbuild.bat
-call POWERSHELL -command if ('System.Net.WebClient' -as [type]) {(new-object System.Net.WebClient).DownloadFile(\"%fhirbuild_bat_url%\",\"_fhirbuild.new.bat\") } else { Invoke-WebRequest -Uri "%fhirbuild_bat_url%" -Outfile "_fhirbuild.new.bat" }
-if %ERRORLEVEL% == 0 goto upd_script
-echo "Errors encountered during download: %errorlevel%"
+CALL :download_file "%fhirbuild_bat_url%" "_fhirbuild.new.bat"
+IF NOT ERRORLEVEL 1 GOTO upd_script
 POPD
-goto endscript
+GOTO endscript
 :upd_script
 start copy /y "_fhirbuild.new.bat" "_fhirbuild.bat" ^&^& del "_fhirbuild.new.bat" ^&^& exit
 POPD
@@ -449,6 +416,15 @@ ECHO Removed the .fhirbuild and .fhirbuildonce associations. This script and the
 :uninstall_end
 PAUSE
 EXIT /B
+
+:: ---------------------------------------------------------------
+:: Parameters: url, file. All downloads use curl.exe, which is part of Windows 10 (1803) and later.
+:download_file
+WHERE curl.exe > NUL 2>&1 || (ECHO curl.exe was not found, so %~1 cannot be downloaded. & EXIT /B 1)
+curl.exe -fL --retry 2 -o "%~2" "%~1" && EXIT /B 0
+ECHO Could not download %~1
+DEL "%~2" > NUL 2>&1
+EXIT /B 1
 
 :: Parameters: extension, program id, description, options for this script (with a trailing space)
 :register
