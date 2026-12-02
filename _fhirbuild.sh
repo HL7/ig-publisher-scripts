@@ -1,9 +1,7 @@
 #!/bin/bash
 
 # _fhirbuild.sh: builds FHIR IGs with the IG Publisher, on Linux and macOS. One copy per computer, not a copy in each IG.
-#   _fhirbuild.sh install    associate .fhirbuild and .fhirbuildonce files with this script, where it is
-#                            (current user, no admin rights). Run again after moving the script.
-#   _fhirbuild.sh uninstall  remove these associations
+# To open .fhirbuild and .fhirbuildonce files with this script by double-clicking them: _fhirbuild-install.sh
 # Opening a .fhirbuild file (e.g. an empty _ig.fhirbuild in the IG folder) runs this script in a terminal on the
 # folder of that file, with the menu; a .fhirbuildonce file runs the build directly.
 # The first argument can also be any file. Without a file, it runs on the current folder.
@@ -13,147 +11,6 @@ set -e
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 script_path="${script_dir}/$(basename "${BASH_SOURCE[0]}")"
-
-# Names used for the file associations
-app_name="FHIR IG build"
-desktop_id="org.hl7.fhir.igbuild"
-mac_app="$HOME/Applications/${app_name}.app"
-lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-
-
-function install_linux() {
-  local data="${XDG_DATA_HOME:-$HOME/.local/share}"
-  mkdir -p "$data/mime/packages" "$data/applications"
-  cat > "$data/mime/packages/${desktop_id}.xml" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="application/x-fhirbuild">
-    <comment>FHIR IG build</comment>
-    <glob pattern="*.fhirbuild"/>
-  </mime-type>
-  <mime-type type="application/x-fhirbuildonce">
-    <comment>FHIR IG build (once)</comment>
-    <glob pattern="*.fhirbuildonce"/>
-  </mime-type>
-</mime-info>
-EOF
-  # Quoting rules of desktop entries: escape \ " ` $ inside the double quotes
-  local exec_path
-  exec_path=$(printf '%s' "$script_path" | sed -e 's/[\\"`$]/\\&/g')
-  cat > "$data/applications/${desktop_id}.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=${app_name}
-Comment=Runs the FHIR IG Publisher on the folder of the file
-Exec="${exec_path}" %f
-Terminal=true
-NoDisplay=true
-MimeType=application/x-fhirbuild;application/x-fhirbuildonce;
-EOF
-  update-mime-database "$data/mime" > /dev/null 2>&1 || echo "Warning: update-mime-database failed or is not installed"
-  if command -v update-desktop-database > /dev/null 2>&1; then
-    update-desktop-database "$data/applications" > /dev/null 2>&1 || true
-  fi
-  if command -v xdg-mime > /dev/null 2>&1; then
-    xdg-mime default "${desktop_id}.desktop" application/x-fhirbuild application/x-fhirbuildonce
-  elif command -v gio > /dev/null 2>&1; then
-    gio mime application/x-fhirbuild "${desktop_id}.desktop" > /dev/null
-    gio mime application/x-fhirbuildonce "${desktop_id}.desktop" > /dev/null
-  else
-    echo "Warning: neither xdg-mime nor gio is installed, so ${app_name} may not be the default for these files"
-  fi
-}
-
-function uninstall_linux() {
-  local data="${XDG_DATA_HOME:-$HOME/.local/share}"
-  local config="${XDG_CONFIG_HOME:-$HOME/.config}"
-  rm -f "$data/mime/packages/${desktop_id}.xml" "$data/applications/${desktop_id}.desktop"
-  update-mime-database "$data/mime" > /dev/null 2>&1 || true
-  if command -v update-desktop-database > /dev/null 2>&1; then
-    update-desktop-database "$data/applications" > /dev/null 2>&1 || true
-  fi
-  # Default set by xdg-mime
-  for list in "$config/mimeapps.list" "$data/applications/mimeapps.list"; do
-    if [ -f "$list" ]; then
-      sed -i -e '/^application\/x-fhirbuild\(once\)\?=/d' "$list"
-    fi
-  done
-}
-
-# macOS sends opened files to an app, not to a script: a small AppleScript app runs this script in Terminal
-function install_mac() {
-  local tmp script_literal
-  tmp="$(mktemp -d)"
-  # AppleScript string literal: escape \ and "
-  script_literal=$(printf '%s' "$script_path" | sed -e 's/[\\"]/\\&/g')
-  cat > "$tmp/app.applescript" <<EOF
-on open theFiles
-  repeat with f in theFiles
-    tell application "Terminal"
-      activate
-      do script (quoted form of "${script_literal}") & " " & (quoted form of POSIX path of f)
-    end tell
-  end repeat
-end open
-
-on run
-  display dialog "Open a .fhirbuild or .fhirbuildonce file to build the IG in its folder." buttons {"OK"} default button 1
-end run
-EOF
-  rm -rf "$mac_app"
-  mkdir -p "$(dirname "$mac_app")"
-  osacompile -o "$mac_app" "$tmp/app.applescript"
-  rm -rf "$tmp"
-
-  local plist="$mac_app/Contents/Info.plist"
-  plutil -replace CFBundleIdentifier -string "$desktop_id" "$plist"
-  plutil -replace UTExportedTypeDeclarations -json '[
-    {"UTTypeIdentifier": "org.hl7.fhir.fhirbuild", "UTTypeDescription": "FHIR IG build",
-     "UTTypeConformsTo": ["public.data"], "UTTypeTagSpecification": {"public.filename-extension": ["fhirbuild"]}},
-    {"UTTypeIdentifier": "org.hl7.fhir.fhirbuildonce", "UTTypeDescription": "FHIR IG build (once)",
-     "UTTypeConformsTo": ["public.data"], "UTTypeTagSpecification": {"public.filename-extension": ["fhirbuildonce"]}}
-  ]' "$plist"
-  plutil -replace CFBundleDocumentTypes -json '[
-    {"CFBundleTypeName": "FHIR IG build", "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Owner",
-     "LSItemContentTypes": ["org.hl7.fhir.fhirbuild", "org.hl7.fhir.fhirbuildonce"]}
-  ]' "$plist"
-  # Changing Info.plist invalidates the signature that osacompile made
-  codesign --force --sign - "$mac_app" > /dev/null 2>&1 || true
-  "$lsregister" -f "$mac_app"
-}
-
-function uninstall_mac() {
-  if [ -d "$mac_app" ]; then
-    "$lsregister" -u "$mac_app" > /dev/null 2>&1 || true
-    rm -rf "$mac_app"
-  fi
-}
-
-function install_associations() {
-  chmod +x "$script_path"
-  case "$(uname -s)" in
-    Darwin) install_mac ;;
-    Linux)  install_linux ;;
-    *) echo "File associations are only supported on Linux and macOS."; exit 1 ;;
-  esac
-  echo "Opening a .fhirbuild file now runs ${script_path} in a terminal, in the folder that contains the file."
-  echo "Opening a .fhirbuildonce file runs the build directly, without the menu."
-  echo "If you move this script, run install again."
-}
-
-function uninstall_associations() {
-  case "$(uname -s)" in
-    Darwin) uninstall_mac ;;
-    Linux)  uninstall_linux ;;
-    *) echo "File associations are only supported on Linux and macOS."; exit 1 ;;
-  esac
-  echo "Removed the .fhirbuild and .fhirbuildonce associations. This script and the publisher are not touched."
-}
-
-case "${1:-}" in
-  install)   install_associations; exit 0 ;;
-  uninstall) uninstall_associations; exit 0 ;;
-esac
 
 # A file as first argument: run on its folder. A .fhirbuildonce file means "build", as on Windows.
 if [ $# -gt 0 ] && [ -f "$1" ]; then
@@ -276,6 +133,12 @@ function update_scripts_prompt() {
   if [[ "$update_confirm" =~ ^[Yy]$ ]]; then
     update_script_file "$fhirbuild_sh_url" "$script_path"
     update_script_file "$fhirbuild_bat_url" "${script_dir}/_fhirbuild.bat"
+    # The install scripts only where they are already
+    for f in _fhirbuild-install.sh _fhirbuild-install.bat; do
+      if [ -f "${script_dir}/$f" ]; then
+        update_script_file "${scriptdlroot}/$f" "${script_dir}/$f"
+      fi
+    done
   else
     echo "Skipped updating the scripts."
   fi
@@ -402,8 +265,6 @@ echo "3) Build IG without Sushi"
 echo "4) Build IG without TX server"
 echo "5) Jekyll build"
 echo "6) Cleanup temp directories"
-echo "7) Install: associate .fhirbuild and .fhirbuildonce files with this script"
-echo "8) Uninstall: remove the .fhirbuild and .fhirbuildonce file associations"
 echo "0) Exit"
 echo
 
@@ -420,8 +281,6 @@ case "$choice" in
   4) build_notx ;;
   5) jekyll_build ;;
   6) cleanup ;;
-  7) install_associations ;;
-  8) uninstall_associations ;;
   0) exit 0 ;;
   *) echo "Invalid option." ;;
 esac

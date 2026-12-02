@@ -2,9 +2,7 @@
 setlocal enabledelayedexpansion
 
 :: _fhirbuild.bat: builds FHIR IGs with the IG Publisher. One copy per computer, not a copy in each IG.
-::   _fhirbuild.bat install    associate .fhirbuild and .fhirbuildonce files with this script, where it is
-::                             (current user, no admin rights). Run again after moving the script.
-::   _fhirbuild.bat uninstall  remove these associations
+:: To open .fhirbuild and .fhirbuildonce files with this script by double-clicking them: _fhirbuild-install.bat
 :: Opening a .fhirbuild file (e.g. an empty _ig.fhirbuild in the IG folder) runs this script on the folder
 :: of that file, with the menu; a .fhirbuildonce file runs the build directly (option 2).
 :: The first argument can also be any file, e.g. from "Open with". Without a file, it runs on the current folder.
@@ -13,8 +11,6 @@ SET "script_dir=%~dp0"
 SET "script_path=%~f0"
 SET "pushed=false"
 SET "opened_ext="
-IF /I "%~1"=="install" GOTO install
-IF /I "%~1"=="uninstall" GOTO uninstall
 :: A file, not a folder (IF EXIST "file\" is also true for files on UNC paths)
 SET "first_attr=%~a1"
 IF "%~1"=="" GOTO settings
@@ -159,15 +155,13 @@ echo 3. Build IG - no sushi
 echo 4. Build IG - force no TX server
 echo 5. Jekyll build
 echo 6. Clean up temp directories
-echo 7. Install: associate .fhirbuild and .fhirbuildonce files with this script
-echo 8. Uninstall: remove the .fhirbuild and .fhirbuildonce file associations
 echo 0. Exit
 echo.
 
-choice /C 123456780 /N /CS /D %default_choice% /T 5 /M "Choose an option number or wait 5 seconds for default (%default_choice% - %default_reason%):"
+choice /C 1234560 /N /CS /D %default_choice% /T 5 /M "Choose an option number or wait 5 seconds for default (%default_choice% - %default_reason%):"
 SET "userChoice=%ERRORLEVEL%"
-:: choice returns the position of the key: 0 is the 9th
-IF "%userChoice%"=="9" SET "userChoice=0"
+:: choice returns the position of the key: 0 is the 7th
+IF "%userChoice%"=="7" SET "userChoice=0"
 
 
 :executeChoice
@@ -179,8 +173,6 @@ IF "%userChoice%"=="3" GOTO publish_nosushi
 IF "%userChoice%"=="4" GOTO publish_notx
 IF "%userChoice%"=="5" GOTO debugjekyll
 IF "%userChoice%"=="6" GOTO clean
-IF "%userChoice%"=="7" GOTO install
-IF "%userChoice%"=="8" GOTO uninstall
 IF "%userChoice%"=="0" EXIT /B
 GOTO endscript
 
@@ -321,6 +313,12 @@ ECHO Updating _fhirbuild.sh
 CALL :download_file "%fhirbuild_sh_url%" "_fhirbuild.new.sh"
 IF NOT ERRORLEVEL 1 MOVE /Y "_fhirbuild.new.sh" "_fhirbuild.sh" > NUL
 
+REM The install scripts only where they are already
+FOR %%f IN (_fhirbuild-install.bat _fhirbuild-install.sh) DO IF EXIST "%%f" (
+    ECHO Updating %%f
+    CALL :download_file "%scriptdlroot%/%%f" "%%f.new" && MOVE /Y "%%f.new" "%%f" > NUL
+)
+
 REM This script last: it is replaced while it runs
 ECHO Updating _fhirbuild.bat
 CALL :download_file "%fhirbuild_bat_url%" "_fhirbuild.new.bat"
@@ -406,55 +404,10 @@ EXIT /B
 
 
 :: ---------------------------------------------------------------
-:: File associations, for the current user only
-
-:install
-CALL :register .fhirbuild HL7.FHIR.IGBuild "FHIR IG build" || GOTO install_end
-CALL :register .fhirbuildonce HL7.FHIR.IGBuildOnce "FHIR IG build (once)" || GOTO install_end
-ECHO Opening a .fhirbuild file now runs %script_path% in the folder that contains the file.
-ECHO Opening a .fhirbuildonce file runs the build directly, without the menu.
-ECHO If you move this script, run install again.
-:install_end
-PAUSE
-EXIT /B
-
-:uninstall
-CALL :unregister .fhirbuild HL7.FHIR.IGBuild || GOTO uninstall_end
-CALL :unregister .fhirbuildonce HL7.FHIR.IGBuildOnce || GOTO uninstall_end
-ECHO Removed the .fhirbuild and .fhirbuildonce associations. This script and the publisher are not touched.
-:uninstall_end
-PAUSE
-EXIT /B
-
-:: ---------------------------------------------------------------
 :: Parameters: url, file. All downloads use curl.exe, which is part of Windows 10 (1803) and later.
 :download_file
 WHERE curl.exe > NUL 2>&1 || (ECHO curl.exe was not found, so %~1 cannot be downloaded. & EXIT /B 1)
 curl.exe -fL --retry 2 -o "%~2" "%~1" && EXIT /B 0
 ECHO Could not download %~1
 DEL "%~2" > NUL 2>&1
-EXIT /B 1
-
-:: Parameters: extension, program id, description. The script tells the file types apart by their extension.
-:register
-REG ADD "HKCU\Software\Classes\%~2" /ve /d "%~3" /f > NUL || GOTO register_failed
-REG ADD "HKCU\Software\Classes\%~2\shell\open\command" /ve /d "\"%script_path%\" \"%%1\" %%*" /f > NUL || GOTO register_failed
-REG ADD "HKCU\Software\Classes\%~1" /ve /d "%~2" /f > NUL || GOTO register_failed
-EXIT /B 0
-:register_failed
-ECHO Could not register the %~1 file type.
-EXIT /B 1
-
-:: Parameters: extension, program id
-:unregister
-:: Leave the extension alone if it has been associated with something else in the meantime
-REG QUERY "HKCU\Software\Classes\%~1" /ve 2> NUL | FINDSTR /L /E /C:" %~2" > NUL
-IF NOT ERRORLEVEL 1 REG DELETE "HKCU\Software\Classes\%~1" /f > NUL 2>&1
-REG DELETE "HKCU\Software\Classes\%~2" /f > NUL 2>&1
-:: Entries that Windows adds by itself when such a file is opened
-REG DELETE "HKCU\Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts" /v "%~2_%~1" /f > NUL 2>&1
-REG DELETE "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\%~1\OpenWithProgids" /v "%~2" /f > NUL 2>&1
-REG QUERY "HKCU\Software\Classes\%~2" > NUL 2>&1
-IF ERRORLEVEL 1 EXIT /B 0
-ECHO Could not remove the %~1 association.
 EXIT /B 1
