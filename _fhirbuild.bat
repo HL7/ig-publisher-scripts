@@ -12,6 +12,7 @@ setlocal enabledelayedexpansion
 SET "script_dir=%~dp0"
 SET "script_path=%~f0"
 SET "pushed=false"
+SET "opened_ext="
 IF /I "%~1"=="install" GOTO install
 IF /I "%~1"=="uninstall" GOTO uninstall
 :: A file, not a folder (IF EXIST "file\" is also true for files on UNC paths)
@@ -22,6 +23,7 @@ IF /I "%first_attr:~0,1%"=="d" GOTO settings
 :: PUSHD is used because CD does not support UNC paths
 PUSHD "%~dp1" || (PAUSE & EXIT /B 1)
 SET "pushed=true"
+SET "opened_ext=%~x1"
 SHIFT /1
 :settings
 
@@ -70,6 +72,13 @@ IF EXIST "%input_cache_path%%publisher_jar%" (
 :: Handle command-line argument to bypass the menu
 :: Known first arguments select a menu option; anything else is passed through to the publisher
 SET "extraArgs="
+:: A .fhirbuildonce file means "build", however it was opened: file association, "Open with", drag and drop.
+:: Associations made by an earlier version pass "build" after the file: skip it.
+IF /I "%opened_ext%"==".fhirbuildonce" (
+    SET "userChoice=2"
+    IF /I "%~1"=="build" SHIFT
+    GOTO collectArgs
+)
 IF "%~1"=="" GOTO showMenu
 IF /I "%~1"=="update" SET "userChoice=1" & GOTO parseExtra
 IF /I "%~1"=="build" SET "userChoice=2" & GOTO parseExtra
@@ -401,7 +410,7 @@ EXIT /B
 
 :install
 CALL :register .fhirbuild HL7.FHIR.IGBuild "FHIR IG build" || GOTO install_end
-CALL :register .fhirbuildonce HL7.FHIR.IGBuildOnce "FHIR IG build (once)" "build " || GOTO install_end
+CALL :register .fhirbuildonce HL7.FHIR.IGBuildOnce "FHIR IG build (once)" || GOTO install_end
 ECHO Opening a .fhirbuild file now runs %script_path% in the folder that contains the file.
 ECHO Opening a .fhirbuildonce file runs the build directly, without the menu.
 ECHO If you move this script, run install again.
@@ -426,10 +435,10 @@ ECHO Could not download %~1
 DEL "%~2" > NUL 2>&1
 EXIT /B 1
 
-:: Parameters: extension, program id, description, options for this script (with a trailing space)
+:: Parameters: extension, program id, description. The script tells the file types apart by their extension.
 :register
 REG ADD "HKCU\Software\Classes\%~2" /ve /d "%~3" /f > NUL || GOTO register_failed
-REG ADD "HKCU\Software\Classes\%~2\shell\open\command" /ve /d "\"%script_path%\" \"%%1\" %~4%%*" /f > NUL || GOTO register_failed
+REG ADD "HKCU\Software\Classes\%~2\shell\open\command" /ve /d "\"%script_path%\" \"%%1\" %%*" /f > NUL || GOTO register_failed
 REG ADD "HKCU\Software\Classes\%~1" /ve /d "%~2" /f > NUL || GOTO register_failed
 EXIT /B 0
 :register_failed
