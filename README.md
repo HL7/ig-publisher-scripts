@@ -32,9 +32,13 @@ bash _fhirbuild-install.sh
 
 Then create a file `_ig.fhirbuild` (shows the menu) or `_ig.fhirbuildonce` (just builds) in the implementation guide's folder, and open it.
 
+## Prerequisites
+
+The same as for any IG Publisher build: Java, Jekyll (Ruby), and for implementation guides written in FSH, SUSHI (Node.js). See the [IG Publisher documentation](https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation).
+
 ## Setup
 
-1. Put the script for your system somewhere, e.g. in `~/.fhir/tools/scripts` (Windows: `%USERPROFILE%\.fhir\tools\scripts`).
+1. Download the script for your system (links in the TL;DR) and put it somewhere, e.g. in `~/.fhir/tools/scripts` (Windows: `%USERPROFILE%\.fhir\tools\scripts`). On Linux and macOS, a downloaded script is not executable: run `chmod +x _fhirbuild.sh` once, or start it with `bash _fhirbuild.sh`.
 2. Run the script with `update` to download the publisher, if it is not there yet.
 3. Optional, to build by double-clicking a file in the implementation guide: put the install script for your system, `_fhirbuild-install.bat` or `_fhirbuild-install.sh`, next to the script and run it once. This associates the `.fhirbuild` and `.fhirbuildonce` extensions with the script, where it is, for the current user. It does not need administrator rights. After moving the script, run it again.
 
@@ -53,9 +57,21 @@ Put a file in the root folder of the implementation guide and open it:
 - `_ig.fhirbuild` shows the menu: update the publisher, build, build without SUSHI, build without the terminology server, Jekyll build, clean up
 - `_ig.fhirbuildonce` runs the build directly, without the menu
 
-The files can have any name; only the extension matters, and their content is not read. On Linux, the file must not be empty, as desktops such as GNOME do not recognize empty files by their extension; any text will do. The script runs on the folder of the file it is given, so it also works with "Open with". Without a file, it runs on the current folder.
+The files can have any name; only the extension matters, and their content is not read. On Linux, the file must not be empty, as desktops such as GNOME do not recognize empty files by their extension; any text will do. The files hold no code, so they can be committed to the implementation guide's repository, and everyone who has run the install script can build it by double-clicking.
 
-From a terminal, options can be added after the file, e.g. `_fhirbuild.sh _ig.fhirbuild nosushi`, or on Windows `_ig.fhirbuild nosushi`. The options are `update`, `build`, `nosushi`, `notx`, `jekyll`, `clean` and `exit`; other arguments are passed to the publisher.
+The script runs on the folder of the file it is given, so it also works with "Open with" and, on Windows, by dropping the file onto `_fhirbuild.bat`. Without a file, it runs on the current folder: double-clicking the script itself runs it on the folder the script is in, which is not an implementation guide.
+
+The publisher refuses implementation guide folders whose path contains a space.
+
+### Options
+
+From a terminal, options can be added after the file: `_fhirbuild.sh _ig.fhirbuild nosushi`, or on Windows `_fhirbuild.bat _ig.fhirbuild nosushi`. After the install script, on Windows the file can also be run by its name: `_ig.fhirbuild nosushi`. The options are `update`, `build`, `nosushi`, `notx`, `jekyll`, `clean` and `exit`; other arguments are passed to the publisher.
+
+A `.fhirbuildonce` file always builds, so anything after it goes to the publisher: use publisher arguments there, e.g. `-no-sushi`, not these options.
+
+## Moving from the scripts in each implementation guide
+
+The old scripts in implementation guides (`_build.bat`, `_build.sh`, `_genonce.*`, `_gencontinuous.*`, `_updatePublisher.*`) keep working, and can be removed once everyone who builds the guide uses `_fhirbuild`. Automated builds, such as the one on build.fhir.org, do not use these scripts, so nothing changes for them.
 
 ## Publisher location
 
