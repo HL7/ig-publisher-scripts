@@ -17,21 +17,19 @@ You need one file; there is no need to clone this repository.
 
     Keep it in one place, not in each implementation guide.
 2. Run it once with `update` to get the publisher.
-3. Build: run it in the implementation guide's folder, or with the path of a file in that folder.
+3. Once per computer, associate the `.fhirbuild` and `.fhirbuildonce` extensions with the script:
+    - Windows, simplest: right-click an implementation guide's `_ig.fhirbuild` file → **Open with** → choose `_fhirbuild.bat` → **Always**. Do this once for each of the two extensions. See [Windows: "Open with"](#windows-open-with).
+    - Linux and macOS, or on Windows if you want more than double-clicking (see [when to use the install script](#the-install-script)): download the install script, [`_fhirbuild-install.bat`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.bat) or [`_fhirbuild-install.sh`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.sh), next to the build script ("Save link as", or `curl` as above), and run it once:
 
-To build by double-clicking a file in the implementation guide, create a file `_ig.fhirbuild` (shows the menu) or `_ig.fhirbuildonce` (just builds) in the implementation guide's folder, and associate it with the script:
-
-- Windows, simplest: right-click the file → **Open with** → choose `_fhirbuild.bat` → **Always**. Do this once for each of the two extensions. See [Windows: "Open with"](#windows-open-with).
-- Linux and macOS, or on Windows if you want more than double-clicking (see [when to use the install script](#the-install-script)): download the install script, [`_fhirbuild-install.bat`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.bat) or [`_fhirbuild-install.sh`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.sh), next to the build script ("Save link as", or `curl` as above), and run it once:
-
-```sh
-# Windows
-curl.exe -fLO https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.bat
-_fhirbuild-install.bat
-# Linux, macOS
-curl -fLO https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.sh
-bash _fhirbuild-install.sh
-```
+        ```sh
+        # Windows
+        curl.exe -fLO https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.bat
+        _fhirbuild-install.bat
+        # Linux, macOS
+        curl -fLO https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.sh
+        bash _fhirbuild-install.sh
+        ```
+4. Build: double-click the `_ig.fhirbuild` (shows the menu) or `_ig.fhirbuildonce` (just builds) file expected in the implementation guide's root folder. If it is not there, add one (see [Building](#building)).
 
 ## Prerequisites
 
@@ -41,7 +39,7 @@ The same as for any IG Publisher build: Java, Jekyll (Ruby), and for implementat
 
 1. Download the script for your system (links in the TL;DR) and put it somewhere, e.g. in `~/.fhir/tools/scripts` (Windows: `%USERPROFILE%\.fhir\tools\scripts`). On Linux and macOS, a downloaded script is not executable: run `chmod +x _fhirbuild.sh` once, or start it with `bash _fhirbuild.sh`.
 2. Run the script with `update` to download the publisher, if it is not there yet.
-3. Optional, to build by double-clicking a file in the implementation guide: associate the `.fhirbuild` and `.fhirbuildonce` extensions with the script. On Windows, "Open with" is the simplest way; the install script is the other.
+3. Associate the `.fhirbuild` and `.fhirbuildonce` extensions with the script, so that double-clicking the file in an implementation guide builds it. On Windows, "Open with" is the simplest way; the install script is the other, and the only one on Linux and macOS. Without the association, the script can still be run from a terminal (see [Building](#building)).
 
 ### Windows: "Open with"
 
@@ -72,14 +70,16 @@ What it sets up:
 
 ## Building
 
-Put a file in the root folder of the implementation guide and open it:
+Implementation guides are expected to have one of these files in their root folder:
 
 - `_ig.fhirbuild` shows the menu: update the publisher, build, build without SUSHI, build without the terminology server, Jekyll build, clean up
 - `_ig.fhirbuildonce` runs the build directly, without the menu
 
+Double-click it to build. If the implementation guide has neither, add one.
+
 The files can have any name; only the extension matters, and their content is not read. On Linux, the file must not be empty, as desktops such as GNOME do not recognize empty files by their extension; any text will do. The files hold no code, so they can be committed to the implementation guide's repository, and everyone who has associated the extensions can build it by double-clicking.
 
-The script runs on the folder of the file it is given, so it also works with "Open with" and, on Windows, by dropping the file onto `_fhirbuild.bat`. Without a file, it runs on the current folder: double-clicking the script itself runs it on the folder the script is in, which is not an implementation guide.
+The script runs on the folder of the file it is given, so it also works from a terminal (`_fhirbuild.bat C:\igs\my-ig\_ig.fhirbuild`) and, on Windows, by dropping the file onto `_fhirbuild.bat`. Without a file, it runs on the current folder, so running it in the implementation guide's folder also works. Double-clicking the script itself runs it on the folder the script is in, which is not an implementation guide.
 
 The publisher refuses implementation guide folders whose path contains a space.
 
