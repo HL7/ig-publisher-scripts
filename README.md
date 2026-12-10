@@ -2,6 +2,36 @@
 
 `_fhirbuild.bat` (Windows) and `_fhirbuild.sh` (Linux and macOS) build FHIR implementation guides with the IG Publisher. There is one copy per computer, and the implementation guides do not need a copy of the script.
 
+## TL;DR
+
+You need one file; there is no need to clone this repository.
+
+1. Download the build script for your system: [`_fhirbuild.bat`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild.bat) (Windows) or [`_fhirbuild.sh`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild.sh) (Linux, macOS). Right-click the link and choose "Save link as": a plain click shows the script instead of saving it. Or, in a terminal, in the folder where you want it:
+
+    ```sh
+    # Windows
+    curl.exe -fLO https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild.bat
+    # Linux, macOS
+    curl -fLO https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild.sh && chmod +x _fhirbuild.sh
+    ```
+
+    Keep it in one place, not in each implementation guide.
+2. Run it once with `update` to get the publisher.
+3. Build: run it in the implementation guide's folder, or with the path of a file in that folder.
+
+If you want to build by double-clicking a file in the implementation guide, also download the install script, [`_fhirbuild-install.bat`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild-install.bat) or [`_fhirbuild-install.sh`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild-install.sh), next to the build script ("Save link as", or `curl` as above), and run it once:
+
+```sh
+# Windows
+curl.exe -fLO https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild-install.bat
+_fhirbuild-install.bat
+# Linux, macOS
+curl -fLO https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main/_fhirbuild-install.sh
+bash _fhirbuild-install.sh
+```
+
+Then create a file `_ig.fhirbuild` (shows the menu) or `_ig.fhirbuildonce` (just builds) in the implementation guide's folder, and open it.
+
 ## Setup
 
 1. Put the script for your system somewhere, e.g. in `~/.fhir/tools/scripts` (Windows: `%USERPROFILE%\.fhir\tools\scripts`).
