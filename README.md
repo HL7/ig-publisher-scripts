@@ -31,6 +31,8 @@ You need one file; there is no need to clone this repository.
         ```
 4. Build: double-click the `_ig.fhirbuild` (shows the menu) or `_ig.fhirbuildonce` (just builds) file expected in the implementation guide's root folder. If it is not there, add one (see [Building](#building)).
 
+    Or, without the file or the association, run the script in the implementation guide's folder.
+
 ## Prerequisites
 
 The same as for any IG Publisher build: Java, Jekyll (Ruby), and for implementation guides written in FSH, SUSHI (Node.js). See the [IG Publisher documentation](https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation).
