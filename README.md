@@ -6,7 +6,7 @@
 
 You need one file; there is no need to clone this repository.
 
-1. Download the build script for your system: [`_fhirbuild.bat`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild.bat) (Windows) or [`_fhirbuild.sh`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild.sh) (Linux, macOS). Right-click the link and choose "Save link as": a plain click shows the script instead of saving it. Or, in a terminal, in the folder where you want it:
+1. Download the build script for your system: [`_fhirbuild.bat`](https://github.com/HL7/ig-publisher-scripts/blob/no-local-scripts/_fhirbuild.bat) (Windows) or [`_fhirbuild.sh`](https://github.com/HL7/ig-publisher-scripts/blob/no-local-scripts/_fhirbuild.sh) (Linux, macOS). The link opens the file's page on GitHub: click **Download raw file** there. Or, in a terminal, in the folder where you want it:
 
     ```sh
     # Windows
@@ -19,7 +19,7 @@ You need one file; there is no need to clone this repository.
 2. Run it once with `update` to get the publisher.
 3. Once per computer, associate the `.fhirbuild` and `.fhirbuildonce` extensions with the script:
     - Windows, simplest: right-click an implementation guide's `_ig.fhirbuild` file → **Open with** → choose `_fhirbuild.bat` → **Always**. Do this once for each of the two extensions. See [Windows: "Open with"](#windows-open-with).
-    - Linux and macOS, or on Windows if you want more than double-clicking (see [when to use the install script](#the-install-script)): download the install script, [`_fhirbuild-install.bat`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.bat) or [`_fhirbuild-install.sh`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild-install.sh), next to the build script ("Save link as", or `curl` as above), and run it once:
+    - Linux and macOS, or on Windows if you want more than double-clicking (see [when to use the install script](#the-install-script)): download the install script, [`_fhirbuild-install.bat`](https://github.com/HL7/ig-publisher-scripts/blob/no-local-scripts/_fhirbuild-install.bat) or [`_fhirbuild-install.sh`](https://github.com/HL7/ig-publisher-scripts/blob/no-local-scripts/_fhirbuild-install.sh), next to the build script (**Download raw file** on its page, or `curl` as above), and run it once:
 
         ```sh
         # Windows
@@ -113,6 +113,6 @@ The scripts download executable code and may trigger antivirus or organizational
 
 - The install script (registering file types, or on macOS creating an app that controls Terminal) is optional and separate from the main script. On Windows, "Open with" does the same for double-clicking. Without either, run the script directly, from the folder of the implementation guide or with the path of a file in it, e.g. `_fhirbuild.bat C:\igs\my-ig\_ig.fhirbuild`.
 - If the publisher download is blocked, download [`publisher.jar`](https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar) manually into one of the locations above.
-- If the script update is blocked, answer N, and download [`_fhirbuild.bat`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild.bat) and [`_fhirbuild.sh`](https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts/_fhirbuild.sh) manually into the folder of the script.
+- If the script update is blocked, answer N, and download [`_fhirbuild.bat`](https://github.com/HL7/ig-publisher-scripts/blob/no-local-scripts/_fhirbuild.bat) and [`_fhirbuild.sh`](https://github.com/HL7/ig-publisher-scripts/blob/no-local-scripts/_fhirbuild.sh) manually into the folder of the script.
 
 A publisher in `input-cache` comes first, so opening a `.fhirbuild` file in an implementation guide you downloaded can run a jar that came with it.
