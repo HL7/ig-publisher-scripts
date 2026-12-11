@@ -1,9 +1,9 @@
 @ECHO OFF
 setlocal enabledelayedexpansion
 
-:: _fhirbuild.bat: builds FHIR IGs with the IG Publisher. One copy per computer, not a copy in each IG.
+:: _igbuild.bat: builds FHIR IGs with the IG Publisher. One copy per computer, not a copy in each IG.
 :: To open .fhirbuild and .fhirbuildonce files with this script by double-clicking them: "Open with" > this script > "Always"
-:: To run it as _fhirbuild in any terminal: add its folder to the PATH, or run _fhirbuild-install.bat
+:: To run it as _igbuild in any terminal: add its folder to the PATH, or run _igbuild-install.bat
 :: Opening a .fhirbuild file (e.g. an empty _ig.fhirbuild in the IG folder) runs this script on the folder
 :: of that file, with the menu; a .fhirbuildonce file runs the build directly (option 2).
 :: The first argument can also be any file, e.g. from "Open with". Without a file, it runs on the current folder.
@@ -36,8 +36,8 @@ SET "skipPrompts=false"
 SET "upper_path=..\"
 :: TEMPORARY: updates from the no-local-scripts branch until it is merged; then back to main
 SET "scriptdlroot=https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts"
-SET "fhirbuild_bat_url=%scriptdlroot%/_fhirbuild.bat"
-SET "fhirbuild_sh_url=%scriptdlroot%/_fhirbuild.sh"
+SET "igbuild_bat_url=%scriptdlroot%/_igbuild.bat"
+SET "igbuild_sh_url=%scriptdlroot%/_igbuild.sh"
 
 
 
@@ -295,7 +295,7 @@ ECHO Updating scripts
 IF "%skipPrompts%"=="true" (
 	SET updateScripts=Y
 ) ELSE (
-	SET /p updateScripts="Update _fhirbuild.bat and _fhirbuild.sh? (Y/N) "
+	SET /p updateScripts="Update _igbuild.bat and _igbuild.sh? (Y/N) "
 )
 IF /I "%updateScripts%"=="Y" (
 	GOTO scripts
@@ -305,29 +305,29 @@ GOTO endscript
 
 :scripts
 
-REM Update this script and _fhirbuild.sh where this script is, not in the IG folder
+REM Update this script and _igbuild.sh where this script is, not in the IG folder
 
 SETLOCAL DisableDelayedExpansion
 PUSHD "%script_dir%"
 
-ECHO Updating _fhirbuild.sh
-CALL :download_file "%fhirbuild_sh_url%" "_fhirbuild.new.sh"
-IF NOT ERRORLEVEL 1 MOVE /Y "_fhirbuild.new.sh" "_fhirbuild.sh" > NUL
+ECHO Updating _igbuild.sh
+CALL :download_file "%igbuild_sh_url%" "_igbuild.new.sh"
+IF NOT ERRORLEVEL 1 MOVE /Y "_igbuild.new.sh" "_igbuild.sh" > NUL
 
 REM The install script only where it is already
-IF EXIST "_fhirbuild-install.bat" (
-    ECHO Updating _fhirbuild-install.bat
-    CALL :download_file "%scriptdlroot%/_fhirbuild-install.bat" "_fhirbuild-install.new.bat" && MOVE /Y "_fhirbuild-install.new.bat" "_fhirbuild-install.bat" > NUL
+IF EXIST "_igbuild-install.bat" (
+    ECHO Updating _igbuild-install.bat
+    CALL :download_file "%scriptdlroot%/_igbuild-install.bat" "_igbuild-install.new.bat" && MOVE /Y "_igbuild-install.new.bat" "_igbuild-install.bat" > NUL
 )
 
 REM This script last: it is replaced while it runs
-ECHO Updating _fhirbuild.bat
-CALL :download_file "%fhirbuild_bat_url%" "_fhirbuild.new.bat"
+ECHO Updating _igbuild.bat
+CALL :download_file "%igbuild_bat_url%" "_igbuild.new.bat"
 IF NOT ERRORLEVEL 1 GOTO upd_script
 POPD
 GOTO endscript
 :upd_script
-start copy /y "_fhirbuild.new.bat" "_fhirbuild.bat" ^&^& del "_fhirbuild.new.bat" ^&^& exit
+start copy /y "_igbuild.new.bat" "_igbuild.bat" ^&^& del "_igbuild.new.bat" ^&^& exit
 POPD
 
 GOTO endscript

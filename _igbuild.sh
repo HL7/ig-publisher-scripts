@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# _fhirbuild.sh: builds FHIR IGs with the IG Publisher, on Linux and macOS. One copy per computer, not a copy in each IG.
+# _igbuild.sh: builds FHIR IGs with the IG Publisher, on Linux and macOS. One copy per computer, not a copy in each IG.
 # Opening a .fhirbuild file (e.g. an empty _ig.fhirbuild in the IG folder) runs this script in a terminal on the
 # folder of that file, with the menu; a .fhirbuildonce file runs the build directly.
 # The first argument can also be any file. Without a file, it runs on the current folder.
@@ -34,8 +34,8 @@ skipPrompts=false
 upper_path="../"
 # TEMPORARY: updates from the no-local-scripts branch until it is merged; then back to main
 scriptdlroot="https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts"
-fhirbuild_sh_url="${scriptdlroot}/_fhirbuild.sh"
-fhirbuild_bat_url="${scriptdlroot}/_fhirbuild.bat"
+igbuild_sh_url="${scriptdlroot}/_igbuild.sh"
+igbuild_bat_url="${scriptdlroot}/_igbuild.bat"
 
 function check_jar_location() {
   if [ -f "${input_cache_path}${publisher_jar}" ]; then
@@ -127,11 +127,11 @@ function update_scripts_prompt() {
   if [ "$skipPrompts" = "true" ]; then
     update_confirm="Y"
   else
-    read -p "Update _fhirbuild.sh and _fhirbuild.bat? (Y/N): " update_confirm
+    read -p "Update _igbuild.sh and _igbuild.bat? (Y/N): " update_confirm
   fi
   if [[ "$update_confirm" =~ ^[Yy]$ ]]; then
-    update_script_file "$fhirbuild_sh_url" "$script_path"
-    update_script_file "$fhirbuild_bat_url" "${script_dir}/_fhirbuild.bat"
+    update_script_file "$igbuild_sh_url" "$script_path"
+    update_script_file "$igbuild_bat_url" "${script_dir}/_igbuild.bat"
   else
     echo "Skipped updating the scripts."
   fi
