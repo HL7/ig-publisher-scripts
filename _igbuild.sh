@@ -1,6 +1,29 @@
 #!/bin/bash
 
+# _igbuild.sh: builds FHIR IGs with the IG Publisher, on Linux and macOS. One copy per computer, not a copy in each IG.
+# Opening a .fhirbuild file (e.g. an empty _ig.fhirbuild in the IG folder) runs this script in a terminal on the
+# folder of that file, with the menu; a .fhirbuildonce file runs the build directly.
+# The first argument can also be any file. Without a file, it runs on the current folder.
+# Options: update, build, nosushi, notx, jekyll, clean, exit; other arguments are passed to the publisher.
+
 set -e
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+script_path="${script_dir}/$(basename "${BASH_SOURCE[0]}")"
+
+# A file as first argument: run on its folder. A .fhirbuildonce file means "build", as on Windows.
+if [ $# -gt 0 ] && [ -f "$1" ]; then
+  opened_file="$1"
+  shift
+  cd "$(dirname "$opened_file")"
+  if [[ "$opened_file" == *.fhirbuildonce ]]; then
+    set -- build "$@"
+  fi
+  # Keep the terminal window open at the end, also after an error
+  if [ -t 0 ]; then
+    trap 'echo; read -r -p "Press Enter to close..." _' EXIT
+  fi
+fi
 
 # Variables
 dlurl="https://github.com/HL7/fhir-ig-publisher/releases/latest/download/publisher.jar"
@@ -9,9 +32,10 @@ input_cache_path="$(pwd)/input-cache/"
 publisher_home="${FHIR_PUBLISHER_HOME:-$HOME/.fhir/tools/publisher}"
 skipPrompts=false
 upper_path="../"
-scriptdlroot="https://raw.githubusercontent.com/HL7/ig-publisher-scripts/main"
-build_bat_url="${scriptdlroot}/_build.bat"
-build_sh_url="${scriptdlroot}/_build.sh"
+# TEMPORARY: updates from the no-local-scripts branch until it is merged; then back to main
+scriptdlroot="https://raw.githubusercontent.com/HL7/ig-publisher-scripts/no-local-scripts"
+igbuild_sh_url="${scriptdlroot}/_igbuild.sh"
+igbuild_bat_url="${scriptdlroot}/_igbuild.bat"
 
 function check_jar_location() {
   if [ -f "${input_cache_path}${publisher_jar}" ]; then
@@ -62,9 +86,13 @@ function check_internet_connection() {
 
 
 function update_publisher() {
+  # Same order as check_jar_location, so that the publisher that is checked is the one that is updated
   if [ -f "${input_cache_path}${publisher_jar}" ]; then
     update_location="${input_cache_path}${publisher_jar}"
     update_location_name="input-cache"
+  elif [ -f "${upper_path}${publisher_jar}" ]; then
+    update_location="$(pwd)/${upper_path}${publisher_jar}"
+    update_location_name="parent folder"
   else
     update_location="${publisher_home}/${publisher_jar}"
     update_location_name="FHIR publisher home"
@@ -78,8 +106,14 @@ function update_publisher() {
   if [[ "$confirm" =~ ^[Yy]$ ]]; then
     echo "Downloading latest publisher.jar (~200 MB)..."
     mkdir -p "$(dirname "$update_location")"
-    curl -L "$dlurl" -o "$update_location"
-    echo "Publisher updated in ${update_location_name}"
+    # Into a temporary file first, so that a failed download keeps the existing publisher
+    if curl -fL --retry 2 "$dlurl" -o "${update_location}.new"; then
+      mv "${update_location}.new" "$update_location"
+      echo "Publisher updated in ${update_location_name}"
+    else
+      rm -f "${update_location}.new"
+      echo "Could not download the publisher; ${update_location} was not changed."
+    fi
   else
     echo "Skipped downloading publisher.jar"
   fi
@@ -88,20 +122,31 @@ function update_publisher() {
 }
 
 
+# Updates this script where it is, not in the IG folder
 function update_scripts_prompt() {
   if [ "$skipPrompts" = "true" ]; then
     update_confirm="Y"
   else
-    read -p "Update scripts (_build.bat and _build.sh)? (Y/N): " update_confirm
+    read -p "Update _igbuild.sh and _igbuild.bat? (Y/N): " update_confirm
   fi
   if [[ "$update_confirm" =~ ^[Yy]$ ]]; then
-    echo "Updating scripts..."
-    curl -L "$build_bat_url" -o "_build.new.bat" && mv "_build.new.bat" "_build.bat"
-    curl -L "$build_sh_url" -o "_build.new.sh" && mv "_build.new.sh" "_build.sh"
-    chmod +x _build.sh
-    echo "Scripts updated."
+    update_script_file "$igbuild_sh_url" "$script_path"
+    update_script_file "$igbuild_bat_url" "${script_dir}/_igbuild.bat"
   else
-    echo "Skipped updating scripts."
+    echo "Skipped updating the scripts."
+  fi
+}
+
+# Parameters: url, file. Downloads to a temporary file first, so a failed download keeps the file as it is.
+# mv replaces the file, so this script can update itself while it runs.
+function update_script_file() {
+  echo "Updating $2..."
+  if curl -fsSL "$1" -o "$2.new"; then
+    chmod +x "$2.new"
+    mv "$2.new" "$2"
+  else
+    rm -f "$2.new"
+    echo "Could not download $1; $2 was not updated."
   fi
 }
 
