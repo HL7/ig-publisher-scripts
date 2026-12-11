@@ -1,6 +1,8 @@
 # FHIR IG Publisher scripts
 
-`_fhirbuild.bat` (Windows) and `_fhirbuild.sh` (Linux and macOS) build FHIR implementation guides with the IG Publisher. There is one copy per computer, and the implementation guides do not need a copy of the script.
+`_fhirbuild.bat` (Windows) and `_fhirbuild.sh` (Linux and macOS) build FHIR implementation guides with the IG Publisher.
+
+You download the script once per computer, and it builds every implementation guide. Nobody needs to copy the build scripts (`_build.bat`, `_genonce.bat`, `_updatePublisher.bat`, ...) into each implementation guide any more, or keep those copies up to date: the implementation guide only holds a small `_ig.fhirbuild` file, which contains no code.
 
 ## TL;DR
 
