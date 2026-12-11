@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 :: _fhirbuild.bat: builds FHIR IGs with the IG Publisher. One copy per computer, not a copy in each IG.
-:: To open .fhirbuild and .fhirbuildonce files with this script by double-clicking them: _fhirbuild-install.bat
+:: To open .fhirbuild and .fhirbuildonce files with this script by double-clicking them: "Open with" > this script > "Always"
 :: Opening a .fhirbuild file (e.g. an empty _ig.fhirbuild in the IG folder) runs this script on the folder
 :: of that file, with the menu; a .fhirbuildonce file runs the build directly (option 2).
 :: The first argument can also be any file, e.g. from "Open with". Without a file, it runs on the current folder.
@@ -312,12 +312,6 @@ PUSHD "%script_dir%"
 ECHO Updating _fhirbuild.sh
 CALL :download_file "%fhirbuild_sh_url%" "_fhirbuild.new.sh"
 IF NOT ERRORLEVEL 1 MOVE /Y "_fhirbuild.new.sh" "_fhirbuild.sh" > NUL
-
-REM The install scripts only where they are already
-FOR %%f IN (_fhirbuild-install.bat _fhirbuild-install.sh) DO IF EXIST "%%f" (
-    ECHO Updating %%f
-    CALL :download_file "%scriptdlroot%/%%f" "%%f.new" && MOVE /Y "%%f.new" "%%f" > NUL
-)
 
 REM This script last: it is replaced while it runs
 ECHO Updating _fhirbuild.bat

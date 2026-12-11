@@ -1,7 +1,6 @@
 #!/bin/bash
 
 # _fhirbuild.sh: builds FHIR IGs with the IG Publisher, on Linux and macOS. One copy per computer, not a copy in each IG.
-# To open .fhirbuild and .fhirbuildonce files with this script by double-clicking them: _fhirbuild-install.sh
 # Opening a .fhirbuild file (e.g. an empty _ig.fhirbuild in the IG folder) runs this script in a terminal on the
 # folder of that file, with the menu; a .fhirbuildonce file runs the build directly.
 # The first argument can also be any file. Without a file, it runs on the current folder.
@@ -133,12 +132,6 @@ function update_scripts_prompt() {
   if [[ "$update_confirm" =~ ^[Yy]$ ]]; then
     update_script_file "$fhirbuild_sh_url" "$script_path"
     update_script_file "$fhirbuild_bat_url" "${script_dir}/_fhirbuild.bat"
-    # The install scripts only where they are already
-    for f in _fhirbuild-install.sh _fhirbuild-install.bat; do
-      if [ -f "${script_dir}/$f" ]; then
-        update_script_file "${scriptdlroot}/$f" "${script_dir}/$f"
-      fi
-    done
   else
     echo "Skipped updating the scripts."
   fi
